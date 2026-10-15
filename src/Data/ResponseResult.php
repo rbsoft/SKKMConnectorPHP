@@ -7,7 +7,7 @@ namespace Skkm\Connector\Data;
 use Skkm\Connector\Support\Cast;
 
 /**
- * Ответ Сервера ККМ: код, описание, признак успеха и полезная нагрузка
+ * Ответ Сервера ККМ
  */
 final class ResponseResult
 {

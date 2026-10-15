@@ -12,17 +12,29 @@ use Skkm\Connector\Support\Reader;
 final class DocumentHeader
 {
     public function __construct(
+        /** Название организации. */
         public readonly ?string $organizationInfo,
+        /** Заводской номер ККТ. */
         public readonly ?string $serialNumber,
+        /** ИНН организации. */
         public readonly ?string $vatin,
+        /** Кассир. */
         public readonly ?string $cashier,
+        /** Регистрационный номер ККТ. */
         public readonly ?string $rnNumber,
+        /** Фискальный накопитель. */
         public readonly ?string $fn,
+        /** Адрес сайта уполномоченного органа (ФНС) в сети «Интернет». */
         public readonly ?string $fnsUrl,
+        /** Номер смены. */
         public readonly int $shiftNumber,
+        /** Номер фискального документа. */
         public readonly int $docNumber,
+        /** Фискальный признак документа. */
         public readonly ?string $fiscalSign,
+        /** Наименование провайдера ОФД. */
         public readonly ?string $ofdOrganizationName,
+        /** ИНН провайдера ОФД. */
         public readonly ?string $ofdVatin,
     ) {
     }

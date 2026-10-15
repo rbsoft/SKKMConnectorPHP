@@ -8,8 +8,9 @@ use Skkm\Connector\Dto\Enums\LineStyle;
 use Skkm\Connector\Support\Cast;
 
 /**
- * Разделительная линия. Оборачивается в ключ SeparatorLine.
- * (значением enum).
+ * Разделительная линия в чеке:
+ *
+ * - LineStyle — Стиль (enum LineStyle)
  */
 final class SeparatorLine extends Position
 {

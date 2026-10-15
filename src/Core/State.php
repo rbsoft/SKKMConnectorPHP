@@ -4,30 +4,34 @@ declare(strict_types=1);
 
 namespace Skkm\Connector\Core;
 
-use Skkm\Connector\Dto\Admin\ServiceSettings;
-use Skkm\Connector\Dto\Admin\ServiceUser;
-use Skkm\Connector\Dto\Admin\UserToken;
+use Skkm\Connector\Dto\Enums\DeviceClass;
+use Skkm\Connector\Dto\Enums\ShiftState;
 use Skkm\Connector\Dto\Fiscalization\FiscalizationDocument;
 use Skkm\Connector\Dto\Marking\MarkingVerifyResult;
 use Skkm\Connector\Dto\Operations\DeviceTaskInfo;
-use Skkm\Connector\Dto\Operations\OperationHistoryItem;
 use Skkm\Connector\Dto\Operations\OperationKmRow;
 use Skkm\Connector\Dto\Operations\OperationListItem;
 use Skkm\Connector\Dto\Queue\QueueItem;
 use Skkm\Connector\Dto\Queue\QueueTaskState;
+use Skkm\Connector\Dto\Results\Backlog;
 use Skkm\Connector\Dto\Results\CheckDocument;
 use Skkm\Connector\Dto\Results\DataKkt;
 use Skkm\Connector\Dto\Results\DeviceListResponse;
 use Skkm\Connector\Dto\Results\FiscalResult;
 use Skkm\Connector\Dto\Results\KktStatus;
+use Skkm\Connector\Dto\Results\OverallTotals;
 use Skkm\Connector\Dto\Results\Picture;
-use Skkm\Connector\Dto\Results\PrintFormLine;
 use Skkm\Connector\Dto\Results\ProcessingKmResult;
 use Skkm\Connector\Dto\Results\RequestKmResult;
+use Skkm\Connector\Facade\Check;
+use Skkm\Connector\Facade\OperationHistoryEntry;
+use Skkm\Connector\Facade\PrintLine;
+use Skkm\Connector\Facade\RelatedOperation;
 use Skkm\Connector\Dto\Results\ResponseCurrentStatus;
 use Skkm\Connector\Dto\Results\ResponseTaskStatus;
 use Skkm\Connector\Dto\Results\ResShiftTotal;
 use Skkm\Connector\Dto\Results\ShiftListItem;
+use Skkm\Connector\Dto\Results\Warnings;
 use Skkm\Connector\Dto\Templates\CheckTemplate;
 use Skkm\Connector\Dto\Templates\CheckTemplateListItem;
 use Skkm\Connector\Dto\Templates\PrintTemplate;
@@ -52,6 +56,90 @@ trait State
     /** Фискальный признак последнего документа (вход/выход). */
     public string $fiscalSign = '';
 
+    /** Регистрационный номер ККТ (РНМ). */
+    public string $rnNumber = '';
+
+    /** Адрес сайта ФНС. */
+    public string $fnsUrl = '';
+
+    /** ФН присутствует. */
+    public bool $isFnPresent = false;
+
+    /** Фискальный режим. */
+    public bool $isFiscal = false;
+
+    /** Состояние смены (из ответа). */
+    public ?ShiftState $currentShiftState = null;
+
+    /** Время на сервере ККМ (строка). */
+    public string $serverDateTime = '';
+
+    /** Дата и время документа по часам ФН (строка). */
+    public string $fiscalDateTime = '';
+
+    /** Время ККТ (строка). */
+    public string $deviceDateTime = '';
+
+    /** Время ПК на момент статуса. */
+    public string $computerTime = '';
+
+    /** Время в часах ККТ на момент статуса. */
+    public string $deviceTime = '';
+
+    /** Количество документов в смене (из фискального ответа). */
+    public int $shiftDocumentsCount = 0;
+
+    /** Номер чека закрытия смены (из фискального ответа). */
+    public int $shiftClosingCheckNumber = 0;
+
+    /** Модель ККТ. */
+    public string $deviceModel = '';
+
+    /** Заводской номер ККТ. */
+    public string $deviceSerialNumber = '';
+
+    /** Версия прошивки ККТ. */
+    public string $deviceFirmwareVersion = '';
+
+    /** Версия конфигурации прошивки ККТ. */
+    public string $deviceConfigurationVersion = '';
+
+    /** Версия ФФД ККТ. */
+    public string $deviceFfdVersion = '';
+
+    /** Версия ФФД ФН. */
+    public string $fnFfdVersion = '';
+
+    /** Тип (класс) устройства. */
+    public ?DeviceClass $deviceClass = null;
+
+    /** Часовая зона устройства. */
+    public int $deviceTimeZone = 0;
+
+    /** Номер чека за смену. */
+    public int $checkNumberInShift = 0;
+
+    /** Количество непереданных в ОФД документов. */
+    public int $backlogDocumentsCount = 0;
+
+    /** Номер первого непереданного документа. */
+    public int $backlogFirstDocumentNumber = 0;
+
+    /** Дата и время первого непереданного документа. */
+    public ?string $backlogFirstDocumentDateTime = null;
+
+    /** Срок действия ФН. */
+    public string $fnValidityDate = '';
+
+    /** Остаток ресурса ФН в днях. */
+    public int $fnDaysResources = 0;
+
+    /** Предупреждения ФН из ответа. */
+    public ?Warnings $fnWarnings = null;
+
+    /** Очередь непереданных в ОФД документов (для плоских Backlog*). */
+    private ?Backlog $backlog = null;
+
     /** Фискальный блок ответа. */
     public ?FiscalResult $fiscalResult = null;
 
@@ -74,6 +162,9 @@ trait State
     /** Итоги смены (X/Z). */
     public ?ResShiftTotal $shiftTotals = null;
 
+    /** Необнуляемые итоги за всё время работы. */
+    public ?OverallTotals $overallTotals = null;
+
     /** Остаток наличных в денежном ящике. */
     public float $cashBalance = 0.0;
 
@@ -90,9 +181,9 @@ trait State
     public ?CheckDocument $check = null;
 
     /**
-     * Список документов (чеки, коррекции, слипы, внесения/выемки).
+     * Список документов (чеки, коррекции, слипы, внесения/выемки) — плоские обёртки Check.
      *
-     * @var CheckDocument[]
+     * @var Check[]
      */
     public array $checks = [];
 
@@ -100,9 +191,9 @@ trait State
     public ?ResponseTaskStatus $taskStatus = null;
 
     /**
-     * Печатная форма документа.
+     * Печатная форма документа — плоские обёртки PrintLine.
      *
-     * @var PrintFormLine[]
+     * @var PrintLine[]
      */
     public array $printForm = [];
 
@@ -135,18 +226,8 @@ trait State
     /** Версия сервера ККМ. */
     public string $serverVersion = '';
 
-    /** Токен пользователя. */
-    public ?UserToken $userToken = null;
-
-    /**
-     * Список пользователей сервера.
-     *
-     * @var ServiceUser[]
-     */
-    public array $users = [];
-
-    /** Настройки службы печати (результат). */
-    public ?ServiceSettings $serviceSettingsResult = null;
+    /** Название продукта сервера ККМ (из ping). */
+    public string $serverProduct = '';
 
     /**
      * Список пулов устройств.
@@ -169,9 +250,9 @@ trait State
     public ?DeviceTaskInfo $operation = null;
 
     /**
-     * История операции / задания.
+     * История операции / задания — плоские обёртки OperationHistoryEntry.
      *
-     * @var OperationHistoryItem[]
+     * @var OperationHistoryEntry[]
      */
     public array $operationHistory = [];
 
@@ -186,9 +267,9 @@ trait State
     public array $operationKm = [];
 
     /**
-     * Связанные операции.
+     * Связанные операции — плоские обёртки RelatedOperation.
      *
-     * @var DeviceTaskInfo[]
+     * @var RelatedOperation[]
      */
     public array $relatedOperations = [];
 
@@ -203,9 +284,9 @@ trait State
     public ?PrintTemplate $printTemplate = null;
 
     /**
-     * Список шаблонов печати.
+     * Имена шаблонов печати на сервере.
      *
-     * @var PrintTemplate[]
+     * @var string[]
      */
     public array $templates = [];
 

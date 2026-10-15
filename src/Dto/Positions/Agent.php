@@ -7,7 +7,15 @@ namespace Skkm\Connector\Dto\Positions;
 use Skkm\Connector\Dto\DtoInterface;
 
 /**
- * Данные агента в чеке.
+ * Данные агента в чеке:
+ *
+ * - PayingAgentOperation — Операция платёжного агента
+ * - PayingAgentPhone — Телефон(ы) платёжного агента
+ * - ReceivePaymentsOperatorPhone — Телефон(ы) оператора по приёму платежей
+ * - MoneyTransferOperatorPhone — Телефон(ы) оператора перевода
+ * - MoneyTransferOperatorName — Наименование оператора перевода
+ * - MoneyTransferOperatorAddress — Адрес оператора перевода
+ * - MoneyTransferOperatorVatin — ИНН оператора перевода
  */
 final class Agent implements DtoInterface
 {
@@ -20,8 +28,11 @@ final class Agent implements DtoInterface
         /** Операция платёжного агента. */
         public ?string $payingAgentOperation = null,
         
+        /** Телефон платёжного агента. */
         public ?array $payingAgentPhone = null,
+        /** Телефон оператора по приёму платежей. */
         public ?array $receivePaymentsOperatorPhone = null,
+        /** Телефон оператора перевода. */
         public ?array $moneyTransferOperatorPhone = null,
         
         /** Наименование оператора перевода. */

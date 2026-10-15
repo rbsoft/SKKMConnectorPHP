@@ -12,6 +12,8 @@ use Skkm\Connector\Support\Reader;
 final class ResShiftTotal
 {
     public function __construct(
+        /** Счётчики итогов смены прочитаны из ФН. */
+        public readonly bool $isCountersReaded,
         /** Номер смены. */
         public readonly float $shiftNumber,
         /** Денежный ящик. */
@@ -31,6 +33,7 @@ final class ResShiftTotal
         $r = new Reader($data);
 
         return new self(
+            isCountersReaded: $r->bool('IsCountersReaded'),
             shiftNumber: $r->float('ShiftNumber'),
             cashDrawer: $r->obj('CashDrawer', CashDrawer::fromArray(...)),
             shiftIncome: $r->obj('ShiftIncome', ShiftIncome::fromArray(...)),

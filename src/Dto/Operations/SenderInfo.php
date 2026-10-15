@@ -12,7 +12,9 @@ use Skkm\Connector\Support\Reader;
 final class SenderInfo
 {
     public function __construct(
+        /** Название приложения. */
         public readonly string $appName,
+        /** Версия приложения. */
         public readonly string $appVersion,
     ) {
     }

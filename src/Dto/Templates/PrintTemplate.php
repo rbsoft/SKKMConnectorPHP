@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Skkm\Connector\Dto\Templates;
 
+use Skkm\Connector\Dto\Enums\PrintTemplateType;
 use Skkm\Connector\Support\Reader;
 
 /**
@@ -15,8 +16,11 @@ final class PrintTemplate
      * @param TemplateItem[] $templateItems
      */
     public function __construct(
+        /** Имя шаблона. Уникальный идентификатор на сервере. */
         public readonly string $name,
-        public readonly int $type,
+        /** Тип шаблона (enum PrintTemplateType). */
+        public readonly PrintTemplateType $type,
+        /** Строки шаблона в том виде, в каком их хранит сервер (каждая обёрнута в <see cref="TemplateItem"/>). Для чтения удобнее <see cref="Lines"/>. */
         public readonly array $templateItems,
     ) {
     }
@@ -28,7 +32,7 @@ final class PrintTemplate
 
         return new self(
             name: $r->string('Name'),
-            type: $r->int('Type'),
+            type: PrintTemplateType::tryFrom($r->int('Type')) ?? PrintTemplateType::Advertisement,
             templateItems: $r->listOf('TemplateItems', TemplateItem::fromArray(...)),
         );
     }

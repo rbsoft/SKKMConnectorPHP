@@ -7,7 +7,12 @@ namespace Skkm\Connector\Dto\Positions;
 use Skkm\Connector\Dto\DtoInterface;
 
 /**
- * Дробное количество предмета расчёта.
+ * Дробное количество предмета расчёта:
+ *
+ * - Numerator — Числитель
+ * - Denominator — Знаменатель
+ *
+ * Используется вместе с мерой количества при частичной реализации маркированного товара.
  */
 final class FractionalQuantity implements DtoInterface
 {

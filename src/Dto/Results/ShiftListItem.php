@@ -12,12 +12,19 @@ use Skkm\Connector\Support\Reader;
 final class ShiftListItem
 {
     public function __construct(
+        /** Результат обработки. */
         public readonly int $resultCode,
+        /** Описание результата. */
         public readonly ?string $resultDescription,
+        /** Дата создания документа. */
         public readonly ?string $date,
+        /** Идентификатор документа. */
         public readonly ?string $docId,
+        /** Номер сессии (смены). */
         public readonly int $shiftNumber,
+        /** Имя устройства. */
         public readonly ?string $deviceName,
+        /** Идентификатор терминала, с которого пришёл документ. */
         public readonly ?string $terminalId,
     ) {
     }

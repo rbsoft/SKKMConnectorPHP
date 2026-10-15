@@ -5,7 +5,19 @@ declare(strict_types=1);
 namespace Skkm\Connector\Dto;
 
 /**
- * Сведения о покупателе (клиенте).
+ * Сведения о покупателе (клиенте):
+ *
+ * - Info — Наименование организации или ФИО
+ * - Vatin — ИНН покупателя
+ * - Email — Электронная почта
+ * - Phone — Телефон
+ * - DateOfBirth — Дата рождения
+ * - Citizenship — Код страны гражданства
+ * - DocumentTypeCode — Код вида документа (таблица 116 ФФД)
+ * - DocumentData — Данные документа, удостоверяющего личность
+ * - Address — Адрес покупателя
+ *
+ * Заполните только нужные поля.
  */
 final class Customer implements DtoInterface
 {

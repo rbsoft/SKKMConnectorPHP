@@ -7,7 +7,11 @@ namespace Skkm\Connector\Dto\Positions;
 use Skkm\Connector\Dto\DtoInterface;
 
 /**
- * Данные поставщика.
+ * Данные поставщика:
+ *
+ * - Name — Наименование поставщика
+ * - Phones — Телефон(ы) поставщика
+ * - Vatin — ИНН поставщика
  */
 final class Vendor implements DtoInterface
 {
@@ -18,6 +22,7 @@ final class Vendor implements DtoInterface
         /** Наименование поставщика. */
         public ?string $name = null,
         
+        /** Телефоны поставщика. */
         public ?array $phones = null,
         
         /** ИНН поставщика. */

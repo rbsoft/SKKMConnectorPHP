@@ -7,7 +7,15 @@ namespace Skkm\Connector\Dto;
 use Brick\Math\BigDecimal;
 
 /**
- * Оплаты чека
+ * Суммы оплаты по способам расчёта:
+ *
+ * - Cash — Наличными
+ * - ElectronicPayment — Безналичными
+ * - AdvancePayment — Предоплатой (зачётом аванса)
+ * - Credit — Постоплатой (в кредит)
+ * - CashProvision — Встречным предоставлением
+ *
+ * Заполните одну или несколько сумм; итог должен соответствовать сумме позиций чека.
  */
 final class Payments implements DtoInterface
 {

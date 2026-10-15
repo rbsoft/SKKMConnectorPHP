@@ -5,7 +5,10 @@ declare(strict_types=1);
 namespace Skkm\Connector\Dto;
 
 /**
- * Дополнительный реквизит пользователя чека.
+ * Дополнительный реквизит пользователя чека:
+ *
+ * - Name — Имя реквизита
+ * - Value — Значение реквизита
  */
 final class UserAttribute implements DtoInterface
 {

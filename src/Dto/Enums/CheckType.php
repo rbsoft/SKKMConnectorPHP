@@ -5,7 +5,28 @@ declare(strict_types=1);
 namespace Skkm\Connector\Dto\Enums;
 
 /**
- * Тип чека.
+ * Тип чека:
+ *
+ * - Text — Текст
+ * - Sale — Продажа (приход)
+ * - SaleReturn — Возврат (возврат прихода)
+ * - Purchase — Покупка (расход)
+ * - PurchaseReturn — Возврат покупки (возврат расхода)
+ * - CorrectionSale — Чек коррекции прихода
+ * - CorrectionSaleReturn — Чек коррекции возврата прихода
+ * - CorrectionPurchase — Чек коррекции расхода
+ * - CorrectionPurchaseReturn — Чек коррекции возврата расхода
+ * - Slip — Слип, нефискальный документ
+ * - Fiscalization — Фискализация
+ * - OpenShift — Открытие смены
+ * - CloseShift — Z-отчёт
+ * - ReportX — X-отчёт
+ * - ReportSettlement — Отчёт о состоянии расчётов
+ * - CashOut — Выемка
+ * - CashIn — Внесение
+ * - OpenCashDrawer — Открытие денежного ящика
+ * - CopyFromFn — Копия из ФН
+ * - DocumentCopy — Дубликат документа
  */
 enum CheckType: int
 {

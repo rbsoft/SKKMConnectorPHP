@@ -5,7 +5,20 @@ declare(strict_types=1);
 namespace Skkm\Connector\Dto\Enums;
 
 /**
- * Тип штрихкода для печати в документе.
+ * Тип штрихкода для печати в документе:
+ *
+ * - QR — QR-код
+ * - EAN13 — EAN-13
+ * - EAN8 — EAN-8
+ * - CODE39 — Code 39
+ * - CODE93 — Code 93
+ * - CODE128 — Code 128
+ * - UPCA — UPC-A
+ * - UPCE — UPC-E
+ * - ITF — Interleaved 2 of 5
+ * - CODABAR — Codabar
+ * - PDF417 — PDF417
+ * - CODE32 — Code 32
  */
 enum BarcodeType: int
 {

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Skkm\Connector\Dto\Templates;
 
+use Skkm\Connector\Dto\Enums\CheckType;
 use Skkm\Connector\Support\Reader;
 
 /**
@@ -12,8 +13,10 @@ use Skkm\Connector\Support\Reader;
 final class CheckTemplateListItem
 {
     public function __construct(
+        /** Имя шаблона чека. */
         public readonly string $name,
-        public readonly int $taskType,
+        /** Тип задания (enum CheckType). */
+        public readonly CheckType $taskType,
     ) {
     }
 
@@ -24,7 +27,7 @@ final class CheckTemplateListItem
 
         return new self(
             name: $r->string('Name'),
-            taskType: $r->int('TaskType'),
+            taskType: CheckType::tryFrom($r->int('TaskType')) ?? CheckType::Text,
         );
     }
 }

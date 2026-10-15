@@ -5,7 +5,11 @@ declare(strict_types=1);
 namespace Skkm\Connector\Dto\Enums;
 
 /**
- * Состояние кассовой смены.
+ * Состояние кассовой смены:
+ *
+ * - Closed — Смена закрыта
+ * - Opened — Смена открыта
+ * - Expired — Смена истекла (открыта более 24 часов)
  */
 enum ShiftState: int
 {

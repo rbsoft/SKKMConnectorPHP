@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Skkm\Connector\Dto\Results;
 
+use Skkm\Connector\Dto\Enums\DeviceClass;
 use Skkm\Connector\Support\Reader;
 
 /**
@@ -15,17 +16,31 @@ final class Device
      * @param KktLicense[] $kktLicenses
      */
     public function __construct(
+        /** Часовая зона */
         public readonly int $timeZone,
+        /** Фискальный режим. */
         public readonly bool $isFiscal,
+        /** Ширина чековой ленты. */
         public readonly int $lineLength,
+        /** Ширина чековой ленты в пикселях. */
         public readonly int $lineLengthPixels,
+        /** Версия ФФД. */
         public readonly ?string $ffdVersion,
+        /** Версия ФФД ФН. */
         public readonly ?string $fnFfdVersion,
-        public readonly int $deviceClass,
+        /** Тип устройства (enum DeviceClass). */
+        public readonly DeviceClass $deviceClass,
+        /** Название модели. */
         public readonly ?string $model,
+        /** Название модели для отображения. */
+        public readonly ?string $modelName,
+        /** Заводской номер ККТ. */
         public readonly ?string $serialNumber,
+        /** Версия прошивки. */
         public readonly ?string $firmwareVersion,
+        /** Версия конфигурации прошивки устройства. */
         public readonly ?string $configurationVersion,
+        /** Массив лицензий ККТ. */
         public readonly array $kktLicenses,
     ) {
     }
@@ -42,8 +57,9 @@ final class Device
             lineLengthPixels: $r->int('LineLengthPixels'),
             ffdVersion: $r->str('FfdVersion'),
             fnFfdVersion: $r->str('FnFfdVersion'),
-            deviceClass: $r->int('DeviceClass'),
+            deviceClass: DeviceClass::tryFrom($r->int('DeviceClass')) ?? DeviceClass::Kkt,
             model: $r->str('Model'),
+            modelName: $r->str('ModelName'),
             serialNumber: $r->str('SerialNumber'),
             firmwareVersion: $r->str('FirmwareVersion'),
             configurationVersion: $r->str('ConfigurationVersion'),

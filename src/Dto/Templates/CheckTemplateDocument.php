@@ -5,99 +5,86 @@ declare(strict_types=1);
 namespace Skkm\Connector\Dto\Templates;
 
 use Skkm\Connector\Dto\CorrectionData;
-use Skkm\Connector\Dto\Customer;
-use Skkm\Connector\Dto\DtoInterface;
-use Skkm\Connector\Dto\OperationalAttribute;
-use Skkm\Connector\Dto\Payments;
-use Skkm\Connector\Dto\Positions\Industry;
-use Skkm\Connector\Dto\Positions\Position;
+use Skkm\Connector\Dto\Enums\CheckTimeZone;
+use Skkm\Connector\Dto\Enums\CheckType;
+use Skkm\Connector\Dto\Enums\TaxSystem;
+use Skkm\Connector\Dto\Results\CheckCustomer;
 use Skkm\Connector\Dto\Results\CheckItem;
-use Skkm\Connector\Dto\UserAttribute;
+use Skkm\Connector\Dto\Results\CheckPayments;
 use Skkm\Connector\Support\Reader;
 
 /**
- * Документ шаблона чека
+ * Документ шаблона чека в том виде, в каком его отдаёт сервер.
  */
-final class CheckTemplateDocument implements DtoInterface
+final class CheckTemplateDocument
 {
     /**
-     * @param Position[] $positions
      * @param CheckItem[] $checkItems
-     * @param \Skkm\Connector\Dto\ElectronicPayment[] $electronicPayments
      */
     public function __construct(
-        public int $paymentType = 0,
-        public int $taxVariant = 0,
-        public ?int $timeZone = null,
+        /** Тип чека */
+        public CheckType $paymentType = CheckType::Text,
+        /** Система налогообложения */
+        public TaxSystem $taxVariant = TaxSystem::Osn,
+        /** Часовая зона. */
+        public ?CheckTimeZone $timeZone = null,
+        /** Признак применения ККТ при расчёте в безналичном порядке в сети «Интернет». */
         public bool $operationOnline = false,
-        public string $senderEmail = '',
-        public string $saleAddress = '',
-        public string $saleLocation = '',
+        /** Замена системы налогообложения настройками ККТ. */
+        public bool $isReplaceTax = false,
+        /** Формирование чека только в электронном виде (без печати на бумаге). */
         public bool $electronically = false,
-        public ?Customer $customer = null,
-        public array $positions = [],
+        /** Фискальный документ. */
+        public bool $isFiscal = false,
+        /** Подтверждён в ФН. */
+        public bool $trustedInFn = false,
+        /** Сумма с учётом скидки. */
+        public float $sum = 0,
+        /** Сдача. */
+        public float $change = 0,
+        /** Номер документа «Уведомление о реализации МТ», в который включаются данные чека. */
+        public int $mtNumber = 0,
+        /** Ошибка при печати бумажной формы чека. */
+        public bool $printError = false,
+        /** Позиции шаблона. */
         public array $checkItems = [],
-        public ?Payments $payments = null,
-        public array $electronicPayments = [],
-        public ?CorrectionData $correctionData = null,
-        public ?Industry $industryAttribute = null,
-        public ?UserAttribute $userAttribute = null,
-        public ?OperationalAttribute $operationalAttribute = null,
+        /** Способы оплаты. */
+        public ?CheckPayments $payments = null,
+        /** Сведения о покупателе. */
+        public ?CheckCustomer $customerDetail = null,
+        /** Дополнительный реквизит чека (тег 1192). */
         public string $additionalAttribute = '',
+        /** Данные коррекции, если шаблон — чек коррекции. */
+        public ?CorrectionData $correctionData = null,
     ) {
-    }
-
-    public function toArray(): array
-    {
-        $positions = [];
-        foreach ($this->positions as $position) {
-            $positions[] = $position->toApiPosition();
-        }
-
-        $electronic = [];
-        foreach ($this->electronicPayments as $payment) {
-            $electronic[] = $payment->toArray();
-        }
-
-        return [
-            'PaymentType' => $this->paymentType,
-            'TaxVariant' => $this->taxVariant,
-            'Customer' => $this->customer?->toArray(),
-            'SenderEmail' => $this->senderEmail === '' ? null : $this->senderEmail,
-            'SaleAddress' => $this->saleAddress === '' ? null : $this->saleAddress,
-            'SaleLocation' => $this->saleLocation === '' ? null : $this->saleLocation,
-            'Positions' => $positions,
-            'Payments' => $this->payments?->toArray(),
-            'ElectronicPaymentInfo' => $electronic === [] ? null : $electronic,
-            'Electronically' => $this->electronically,
-            'OperationalAttribute' => $this->operationalAttribute?->toArray(),
-            'IndustryAttribute' => $this->industryAttribute?->toArray(),
-            'UserAttribute' => $this->userAttribute?->toArray(),
-            'TimeZone' => $this->timeZone,
-            'OperationOnline' => $this->operationOnline,
-            'AdditionalAttribute' => $this->additionalAttribute === '' ? null : $this->additionalAttribute,
-            'CorrectionData' => $this->correctionData?->toArray(),
-        ];
     }
 
     /** @param array<array-key,mixed> $data */
     public static function fromArray(array $data): self
     {
         $r = new Reader($data);
+        $task = $r->raw('TaskType') ?? $r->raw('PaymentType');
+        $tax = $r->raw('TaxType') ?? $r->raw('TaxVariant');
+        $tz = $r->raw('TimeZone');
 
         return new self(
-            paymentType: $r->int('PaymentType'),
-            taxVariant: $r->int('TaxVariant'),
-            timeZone: $r->raw('TimeZone') === null ? null : $r->int('TimeZone'),
+            paymentType: CheckType::tryFrom(is_numeric($task) ? (int) $task : 0) ?? CheckType::Text,
+            taxVariant: TaxSystem::tryFrom(is_numeric($tax) ? (int) $tax : 0) ?? TaxSystem::Osn,
+            timeZone: $tz === null ? null : (CheckTimeZone::tryFrom(is_numeric($tz) ? (int) $tz : 0) ?? CheckTimeZone::Auto),
             operationOnline: $r->bool('OperationOnline'),
-            senderEmail: $r->string('SenderEmail'),
-            saleAddress: $r->string('SaleAddress'),
-            saleLocation: $r->string('SaleLocation'),
+            isReplaceTax: $r->bool('IsReplaceTax'),
             electronically: $r->bool('Electronically'),
-            customer: $r->obj('Customer', Customer::fromArray(...)),
+            isFiscal: $r->bool('IsFiscal'),
+            trustedInFn: $r->bool('TrustedInFn'),
+            sum: $r->float('Sum'),
+            change: $r->float('Change'),
+            mtNumber: $r->int('MtNumber'),
+            printError: $r->bool('PrintError'),
             checkItems: $r->listOf('CheckItems', CheckItem::fromArray(...)),
-            correctionData: $r->obj('CorrectionData', CorrectionData::fromArray(...)),
+            payments: $r->obj('Payments', CheckPayments::fromArray(...)),
+            customerDetail: $r->obj('CustomerDetail', CheckCustomer::fromArray(...)),
             additionalAttribute: $r->string('AdditionalAttribute'),
+            correctionData: $r->obj('CorrectionData', CorrectionData::fromArray(...)),
         );
     }
 }

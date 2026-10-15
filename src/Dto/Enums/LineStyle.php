@@ -5,7 +5,13 @@ declare(strict_types=1);
 namespace Skkm\Connector\Dto\Enums;
 
 /**
- * Стиль разделительной линии.
+ * Стиль разделительной линии:
+ *
+ * - Solid — Сплошная линия (по умолчанию)
+ * - Bold — Жирная линия
+ * - Dashed — Штриховая линия
+ * - Dotted — Пунктирная линия
+ * - Double — Двойная линия
  */
 enum LineStyle: int
 {

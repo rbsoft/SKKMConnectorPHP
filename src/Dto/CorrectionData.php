@@ -8,13 +8,18 @@ use Skkm\Connector\Dto\Enums\CorrectionTypes;
 use Skkm\Connector\Support\Reader;
 
 /**
- * Данные коррекции (чеки коррекции 1.2 и 1.05).
+ * Данные коррекции:
+ *
+ * - Type — Тип коррекции (enum CorrectionTypes)
+ * - Description — Описание коррекции
+ * - Date — Дата совершения корректируемого расчёта
+ * - Number — Номер предписания налогового органа (для Type = ПоПредписанию)
  */
 final class CorrectionData implements DtoInterface
 {
     public function __construct(
         /** Тип коррекции. */
-        public CorrectionTypes $type = CorrectionTypes::Independent,
+        public CorrectionTypes $type = CorrectionTypes::Самостоятельно,
         
         /** Описание коррекции. */
         public string $description = '',
@@ -43,7 +48,7 @@ final class CorrectionData implements DtoInterface
         $r = new Reader($data);
 
         return new self(
-            type: CorrectionTypes::tryFrom($r->int('Type')) ?? CorrectionTypes::Independent,
+            type: CorrectionTypes::tryFrom($r->int('Type')) ?? CorrectionTypes::Самостоятельно,
             description: $r->string('Description'),
             date: $r->string('Date'),
             number: $r->string('Number'),

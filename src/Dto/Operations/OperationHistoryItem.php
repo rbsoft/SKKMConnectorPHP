@@ -4,18 +4,25 @@ declare(strict_types=1);
 
 namespace Skkm\Connector\Dto\Operations;
 
+use Skkm\Connector\Dto\Enums\DocumentPrintState;
 use Skkm\Connector\Dto\Results\CheckDocument;
 use Skkm\Connector\Support\Reader;
 
 /**
- * Элемент истории операции.
+ * Элемент истории обработки операции.
  */
 final class OperationHistoryItem
 {
     public function __construct(
+        /** Время события. */
         public readonly ?string $time,
-        public readonly int $state,
+        /** Состояние документа в очереди печати (enum DocumentPrintState). */
+        public readonly DocumentPrintState $state,
+        /** Описание события. */
         public readonly string $description,
+        /** Дополнительная информация о событии. */
+        public readonly string $info,
+        /** Состояние документа на этом шаге. */
         public readonly ?CheckDocument $document,
     ) {
     }
@@ -27,8 +34,9 @@ final class OperationHistoryItem
 
         return new self(
             time: $r->str('Time'),
-            state: $r->int('State'),
+            state: DocumentPrintState::tryFrom($r->int('State')) ?? DocumentPrintState::BeginPrinting,
             description: $r->string('Description'),
+            info: $r->string('Info'),
             document: $r->obj('Document', CheckDocument::fromArray(...)),
         );
     }

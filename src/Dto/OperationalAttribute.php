@@ -5,7 +5,11 @@ declare(strict_types=1);
 namespace Skkm\Connector\Dto;
 
 /**
- * Операционный реквизит чека.
+ * Операционный реквизит чека:
+ *
+ * - DateTime — Дата и время операции
+ * - OperationId — Идентификатор операции
+ * - OperationData — Данные операции
  */
 final class OperationalAttribute implements DtoInterface
 {

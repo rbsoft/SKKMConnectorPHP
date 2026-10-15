@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Skkm\Connector\Dto\Queue;
 
+use Skkm\Connector\Dto\Enums\DocumentPrintState;
+use Skkm\Connector\Dto\Enums\QueueState;
 use Skkm\Connector\Support\Reader;
 
 /**
@@ -15,16 +17,27 @@ final class QueueTaskState
      * @param DocumentHistoryItem[] $history
      */
     public function __construct(
+        /** Название устройства. */
         public readonly string $deviceName,
+        /** Идентификатор документа. */
         public readonly string $docId,
-        public readonly int $docState,
-        public readonly int $queueState,
+        /** Состояние документа (enum DocumentPrintState). */
+        public readonly DocumentPrintState $docState,
+        /** Состояние очереди (enum QueueState). */
+        public readonly QueueState $queueState,
+        /** Код результата. */
         public readonly int $resultCode,
+        /** Описание результата. */
         public readonly string $resultDescription,
+        /** Позиция задания в очереди на момент запроса. */
         public readonly int $numberInQueue,
+        /** Дата и время последнего изменения статуса. */
         public readonly ?string $date,
+        /** Фискальный признак документа (для успешно обработанных фискальных заданий). */
         public readonly string $fiscalSign,
+        /** Описание текущего этапа обработки задания. */
         public readonly string $printStatusDescription,
+        /** История обработки задания. */
         public readonly array $history,
     ) {
     }
@@ -37,8 +50,8 @@ final class QueueTaskState
         return new self(
             deviceName: $r->string('DeviceName'),
             docId: $r->string('DocId'),
-            docState: $r->int('DocState'),
-            queueState: $r->int('QueueState'),
+            docState: DocumentPrintState::tryFrom($r->int('DocState')) ?? DocumentPrintState::BeginPrinting,
+            queueState: QueueState::tryFrom($r->int('QueueState')) ?? QueueState::Stopped,
             resultCode: $r->int('ResultCode'),
             resultDescription: $r->string('ResultDescription'),
             numberInQueue: $r->int('NumberInQueue'),

@@ -12,8 +12,11 @@ use Skkm\Connector\Support\Reader;
 final class CheckTemplate
 {
     public function __construct(
+        /** Идентификатор шаблона. */
         public readonly string $id,
+        /** Имя шаблона чека. Уникальный идентификатор на сервере. */
         public readonly string $name,
+        /** Сохранённый документ шаблона. */
         public readonly ?CheckTemplateDocument $document,
     ) {
     }

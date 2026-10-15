@@ -13,6 +13,7 @@ use Skkm\Connector\Support\Reader;
 final class TemplateItem implements DtoInterface
 {
     public function __construct(
+        /** Строка печати шаблона. */
         public ?PrintLine $printLine = null,
     ) {
     }

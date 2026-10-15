@@ -5,89 +5,55 @@ declare(strict_types=1);
 namespace Skkm\Connector\Core;
 
 use Brick\Math\BigDecimal;
-use Skkm\Connector\Dto\Admin\DeviceSettings;
-use Skkm\Connector\Dto\Admin\ServiceSettings;
-use Skkm\Connector\Dto\Admin\ServiceUser;
-use Skkm\Connector\Dto\Cashier;
-use Skkm\Connector\Dto\Correction105Taxes;
-use Skkm\Connector\Dto\CorrectionData;
-use Skkm\Connector\Dto\Customer;
+use Skkm\Connector\Dto\Enums\AgentType;
+use Skkm\Connector\Dto\Enums\CheckTimeZone;
 use Skkm\Connector\Dto\Enums\CheckType;
+use Skkm\Connector\Dto\Enums\CorrectionTypes;
+use Skkm\Connector\Dto\Enums\ElectronicPaymentMethod;
+use Skkm\Connector\Dto\Enums\KmConfirmationType;
+use Skkm\Connector\Dto\Enums\MarkingPlannedStatus;
+use Skkm\Connector\Dto\Enums\MeasureOfQuantity;
+use Skkm\Connector\Dto\Enums\PictureAlignment;
+use Skkm\Connector\Dto\Enums\PrintTemplateType;
 use Skkm\Connector\Dto\Enums\TaxSystem;
-use Skkm\Connector\Dto\Fiscalization\FiscalizationParameters;
-use Skkm\Connector\Dto\OperationalAttribute;
-use Skkm\Connector\Dto\Payments;
-use Skkm\Connector\Dto\Positions\Agent;
-use Skkm\Connector\Dto\Positions\Industry;
 use Skkm\Connector\Dto\Positions\Position;
-use Skkm\Connector\Dto\Positions\Vendor;
-use Skkm\Connector\Dto\Templates\CheckTemplateParameters;
-use Skkm\Connector\Dto\Templates\TemplateParameters;
-use Skkm\Connector\Dto\UserAttribute;
 
 /**
- * Входные данные запросов
- * Заполняются перед вызовом операции; часть сбрасывается в newRequest().
+ * Входные данные запросов (плоский фасад — как в C#).
+ * Атрибуты чека (покупатель, оплаты, агент, поставщик, отраслевой/операционный/
+ * пользовательский реквизиты, коррекция) задаются плоскими полями.
  */
 trait CheckInput
 {
     // --- Чек ---
 
-    /** Тип чека. Можно задавать enum (CheckType::Sale) или int (1) — как в C#. */
-    public int|CheckType $paymentType = CheckType::Sale;
+    /** Тип чека / задания (enum CheckType). */
+    public CheckType $paymentType = CheckType::Sale;
 
-    /** Система налогообложения. Можно задавать enum (TaxSystem::Osn) или int (0). */
-    public int|TaxSystem $taxVariant = TaxSystem::Osn;
+    /** Система налогообложения (enum TaxSystem). Задавайте через setTaxType(). */
+    public TaxSystem $taxVariant = TaxSystem::Osn;
 
-    /** Сведения о кассире. */
-    public ?Cashier $cashier = null;
+    /** Задать систему налогообложения. */
+    public function setTaxType(TaxSystem $taxVariant): void
+    {
+        $this->taxVariant = $taxVariant;
+    }
 
     /**
-     * Товары и строки печати.
+     * Товары и строки печати (добавляйте через addPosition/addText/addBarcode/…).
      *
      * @var Position[]
      */
-    public array $positions = [];
+    private array $positions = [];
 
-    /** Оплаты. */
-    public Payments $payments;
+    /** Только обработанные операции. */
+    public bool $isProcessed = false;
 
-    /**
-     * Сведения об оплате безналичными.
-     *
-     * @var \Skkm\Connector\Dto\ElectronicPayment[]
-     */
-    public array $electronicPayments = [];
+    /** Часовая зона места расчётов (enum CheckTimeZone). */
+    public ?CheckTimeZone $timeZone = null;
 
-    /** Сведения о покупателе. */
-    public ?Customer $customer = null;
-
-    /** Признак агента. */
-    public ?int $agentSign = null;
-
-    /** Данные агента. */
-    public ?Agent $agent = null;
-
-    /** Данные поставщика. */
-    public ?Vendor $vendor = null;
-
-    /** Отраслевой реквизит чека. */
-    public ?Industry $industryAttribute = null;
-
-    /** Дополнительный реквизит пользователя. */
-    public ?UserAttribute $userAttribute = null;
-
-    /** Операционный реквизит чека. */
-    public ?OperationalAttribute $operationalAttribute = null;
-
-    /** Формирование чека только в электронном виде. */
-    public bool $electronically = false;
-
-    /** Расчёт в безналичном порядке в сети «Интернет». */
-    public bool $operationOnline = false;
-
-    /** Номер часовой зоны места расчётов. */
-    public ?int $timeZone = null;
+    /** Чек только в электронном виде (без печати на бумаге). */
+    public bool $isElectronically = false;
 
     /** Текст перед товарной частью. */
     public string $textBefore = '';
@@ -104,16 +70,158 @@ trait CheckInput
     /** Адрес электронной почты отправителя чека. */
     public string $senderEmail = '';
 
+    /** Расчёт в безналичном порядке в сети «Интернет». */
+    public bool $isOperationOnline = false;
+
     /** Дополнительный реквизит чека (БСО), тег 1192. */
     public string $additionalAttribute = '';
 
-    // --- Коррекция ---
+    // --- Отраслевой реквизит чека (плоский) ---
 
-    /** Данные коррекции. */
-    public ?CorrectionData $correctionData = null;
+    /** Идентификатор ФОИВ отраслевого реквизита чека. */
+    public string $industryIdentifierFoiv = '';
+    /** Дата документа-основания отраслевого реквизита чека. */
+    public string $industryAttributeDocumentDate = '';
+    /** Номер документа-основания отраслевого реквизита чека. */
+    public string $industryAttributeDocumentNumber = '';
+    /** Значение отраслевого реквизита чека. */
+    public string $industryAttributeValue = '';
 
-    /** Суммы НДС по ставкам для чека коррекции ФФД 1.05. */
-    public ?Correction105Taxes $correction105Taxes = null;
+    // --- Дополнительный реквизит пользователя (плоский) ---
+
+    /** Наименование дополнительного реквизита пользователя. */
+    public string $userAttributeName = '';
+    /** Значение дополнительного реквизита пользователя. */
+    public string $userAttributeValue = '';
+
+    // --- Операционный реквизит чека (плоский) ---
+
+    /** Дата и время операции операционного реквизита чека. */
+    public string $operationalAttributeDateTime = '';
+    /** Идентификатор операции операционного реквизита чека. */
+    public ?int $operationalAttributeOperationId = null;
+    /** Данные операции операционного реквизита чека. */
+    public string $operationalAttributeData = '';
+
+    // --- Безналичная оплата (плоская детализация) ---
+
+    /** Сумма безналичной оплаты по транзакции. */
+    public int|float|string|BigDecimal $electronicPaymentAmount = 0;
+    /** Признак способа безналичной оплаты (enum ElectronicPaymentMethod). */
+    public ElectronicPaymentMethod $electronicPaymentMethod = ElectronicPaymentMethod::FullPrepayment;
+    /** Идентификаторы безналичной оплаты. */
+    public string $electronicPaymentIdentifiers = '';
+    /** Дополнительные сведения о безналичной оплате. */
+    public string $electronicPaymentAdditionalInformation = '';
+
+    /**
+     * Детализация нескольких безналичных оплат. Если список не пуст, в чек уходит он.
+     *
+     * @var \Skkm\Connector\Dto\ElectronicPayment[]
+     */
+    public array $electronicPayments = [];
+
+    // --- Агент (плоский) ---
+
+    /** Признак агента (enum AgentType). */
+    public ?AgentType $agentSign = null;
+    /** Операция платёжного агента. */
+    public string $payingAgentOperation = '';
+    /** @var string[]|null Телефон(ы) платёжного агента. */
+    public ?array $payingAgentPhone = null;
+    /** @var string[]|null Телефон(ы) оператора по приёму платежей. */
+    public ?array $receivePaymentsOperatorPhone = null;
+    /** @var string[]|null Телефон(ы) оператора перевода. */
+    public ?array $moneyTransferOperatorPhone = null;
+    /** Наименование оператора перевода. */
+    public string $moneyTransferOperatorName = '';
+    /** Адрес оператора перевода. */
+    public string $moneyTransferOperatorAddress = '';
+    /** ИНН оператора перевода. */
+    public string $moneyTransferOperatorVatin = '';
+
+    // --- Поставщик (плоский) ---
+
+    /** Наименование поставщика. */
+    public string $vendorName = '';
+    /** @var string[]|null Телефон(ы) поставщика. */
+    public ?array $vendorPhones = null;
+    /** ИНН поставщика. */
+    public string $vendorVatin = '';
+
+    // --- Покупатель (плоский) ---
+
+    /** Наименование организации или ФИО. */
+    public ?string $customerInfo = null;
+    /** ИНН покупателя. */
+    public ?string $customerVatin = null;
+    /** Электронная почта покупателя. */
+    public ?string $customerEmail = null;
+    /** Телефон покупателя. */
+    public ?string $customerPhone = null;
+    /** Дата рождения покупателя (DD.MM.YYYY). */
+    public ?string $customerDateOfBirth = null;
+    /** Числовой код страны гражданства (ОКСМ). */
+    public ?string $customerCitizenship = null;
+    /** Числовой код вида документа (таблица 116 ФФД). */
+    public ?string $customerDocumentTypeCode = null;
+    /** Данные документа, удостоверяющего личность. */
+    public ?string $customerDocumentData = null;
+    /** Адрес покупателя. */
+    public ?string $customerAddress = null;
+
+    // --- Оплаты (плоские) ---
+
+    /** Сумма наличной оплаты. */
+    public int|float|string|BigDecimal $cash = 0;
+    /** Сумма безналичными средствами. */
+    public int|float|string|BigDecimal $electronicPayment = 0;
+    /** Сумма предоплатой (зачётом аванса). */
+    public int|float|string|BigDecimal $advancePayment = 0;
+    /** Сумма постоплатой (в кредит). */
+    public int|float|string|BigDecimal $credit = 0;
+    /** Сумма встречным предоставлением. */
+    public int|float|string|BigDecimal $cashProvision = 0;
+
+    // --- Коррекция (плоская) ---
+
+    /** Тип коррекции (enum CorrectionTypes). */
+    public CorrectionTypes $correctionType = CorrectionTypes::Самостоятельно;
+    /** Описание коррекции. */
+    public string $correctionDescription = '';
+    /** Дата совершения корректируемого расчёта (строка даты). */
+    public string $correctionDate = '';
+    /** Номер предписания налогового органа. */
+    public string $correctionNumber = '';
+
+    /** Сумма расчёта без НДС (коррекция 1.05). */
+    public int|float|string|BigDecimal $correctionSumTaxNone = 0;
+    /** Сумма по ставке 0% (коррекция 1.05). */
+    public int|float|string|BigDecimal $correctionSumTax0 = 0;
+    /** Сумма по ставке 5% (коррекция 1.05). */
+    public int|float|string|BigDecimal $correctionSumTax5 = 0;
+    /** Сумма по ставке 7% (коррекция 1.05). */
+    public int|float|string|BigDecimal $correctionSumTax7 = 0;
+    /** Сумма по ставке 10% (коррекция 1.05). */
+    public int|float|string|BigDecimal $correctionSumTax10 = 0;
+    /** Сумма по ставке 18% (коррекция 1.05). */
+    public int|float|string|BigDecimal $correctionSumTax18 = 0;
+    /** Сумма по ставке 20% (коррекция 1.05). */
+    public int|float|string|BigDecimal $correctionSumTax20 = 0;
+    /** Сумма по ставке 22% (коррекция 1.05). */
+    public int|float|string|BigDecimal $correctionSumTax22 = 0;
+    /** Сумма по расч. ставке 5/105 (коррекция 1.05). */
+    public int|float|string|BigDecimal $correctionSumTax105 = 0;
+    /** Сумма по расч. ставке 7/107 (коррекция 1.05). */
+    public int|float|string|BigDecimal $correctionSumTax107 = 0;
+    /** Сумма по расч. ставке 10/110 (коррекция 1.05). */
+    public int|float|string|BigDecimal $correctionSumTax110 = 0;
+    /** Сумма по расч. ставке 18/118 (коррекция 1.05). */
+    public int|float|string|BigDecimal $correctionSumTax118 = 0;
+    /** Сумма по расч. ставке 20/120 (коррекция 1.05). */
+    public int|float|string|BigDecimal $correctionSumTax120 = 0;
+    /** Сумма по расч. ставке 22/122 (коррекция 1.05). */
+    public int|float|string|BigDecimal $correctionSumTax122 = 0;
 
     // --- Документы / смены / период ---
 
@@ -123,11 +231,18 @@ trait CheckInput
     /** Номер фискального документа (вход/выход). */
     public int $checkNumber = 0;
 
-    /** Начало периода отбора (строка даты YYYY-MM-DD). */
+    /** Начало периода отбора (строка даты YYYY-MM-DD). По умолчанию — 7 дней назад. */
     public string $shiftsFrom = '';
 
-    /** Конец периода отбора (строка даты YYYY-MM-DD). */
+    /** Конец периода отбора (строка даты YYYY-MM-DD). По умолчанию — сегодня. */
     public string $shiftsTo = '';
+
+    /** Задать период отбора для списков отчётов/чеков/операций. */
+    public function fromTo(string $from, string $to): void
+    {
+        $this->shiftsFrom = $from;
+        $this->shiftsTo = $to;
+    }
 
     /** Тип отчёта для списка Z-отчётов. */
     public int $reportType = 0;
@@ -144,31 +259,22 @@ trait CheckInput
 
     // --- Картинки ---
 
-    /** Название изображения (для загрузки). */
-    public string $pictureName = '';
-
-    /** Изображение в Base64. */
-    public string $pictureBase64 = '';
-
-    /** Выравнивание изображения при печати. */
-    public int $pictureAlignment = 2;
-
-    /** Имя картинки на сервере (для получения/удаления). */
-    public string $pictureId = '';
+    /** Выравнивание изображения при загрузке в ККТ (enum PictureAlignment). */
+    public PictureAlignment $pictureAlignment = PictureAlignment::Center;
 
     // --- Маркировка (вход) ---
 
     /** Код маркировки в Base64. */
     public string $markingCode = '';
 
-    /** Планируемый статус товара. */
-    public int $plannedStatus = 1;
+    /** Планируемый статус товара (enum MarkingPlannedStatus). */
+    public MarkingPlannedStatus $plannedStatus = MarkingPlannedStatus::Sold;
 
     /** Количество товара. */
     public int|float|string|BigDecimal $markingQuantity = 1;
 
-    /** Мера количества предмета расчёта. */
-    public int $measureOfQuantity = 0;
+    /** Мера количества предмета расчёта (enum MeasureOfQuantity). */
+    public MeasureOfQuantity $measureOfQuantity = MeasureOfQuantity::Piece;
 
     /** Числитель дробного количества товара. */
     public int $fractionalQuantityNumerator = 0;
@@ -185,8 +291,8 @@ trait CheckInput
     /** Уникальный код запроса КМ. */
     public string $requestKmGuid = '';
 
-    /** Признак подтверждения кода маркировки. */
-    public int $confirmationType = 0;
+    /** Признак подтверждения кода маркировки (enum KmConfirmationType). */
+    public KmConfirmationType $confirmationType = KmConfirmationType::Included;
 
     /**
      * Коды маркировки для проверки.
@@ -195,34 +301,11 @@ trait CheckInput
      */
     public array $markingCodes = [];
 
-    // --- Операции ---
+    // --- Шаблоны ---
 
-    /** Только обработанные операции */
-    public bool $isProcessed = false;
-
-    // --- Администрирование / шаблоны / фискализация ---
-
-    /** Настройки кассы для добавления/изменения. */
-    public ?DeviceSettings $deviceSettings = null;
-
-    /** Настройки службы печати. */
-    public ?ServiceSettings $serviceSettings = null;
-
-    /** Пользователь сервера ККМ. */
-    public ?ServiceUser $serviceUser = null;
-
-    /** Параметры шаблона печати. */
-    public ?TemplateParameters $templateParameters = null;
-
-    /** Параметры шаблона чека. */
-    public ?CheckTemplateParameters $checkTemplateParameters = null;
-
-    /** Параметры фискализации. */
-    public ?FiscalizationParameters $fiscalizationParameters = null;
-
-    /** Имя шаблона печати или чека (для получения/удаления). */
+    /** Имя шаблона печати или чека. */
     public string $templateName = '';
 
-    /** Идентификатор задания в очереди печати. */
-    public string $queueTaskId = '';
+    /** Тип печатного шаблона (enum PrintTemplateType). */
+    public PrintTemplateType $templateType = PrintTemplateType::Advertisement;
 }

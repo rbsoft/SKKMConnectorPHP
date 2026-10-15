@@ -22,6 +22,10 @@ final class RequestKmResult
         public readonly bool $checkingResult,
         /** Штрихкод после приведения (со спецсимволами GS). */
         public readonly ?string $barcode,
+        /** Код ошибки (0 — проверка проведена успешно). */
+        public readonly int $code = 0,
+        /** Описание результата. */
+        public readonly ?string $description = null,
     ) {
     }
 
@@ -36,6 +40,8 @@ final class RequestKmResult
             checking: $r->bool('Checking'),
             checkingResult: $r->bool('CheckingResult'),
             barcode: $r->str('Barcode'),
+            code: $r->int('Code'),
+            description: $r->str('Description'),
         );
     }
 }

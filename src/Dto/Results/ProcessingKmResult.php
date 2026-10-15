@@ -24,6 +24,10 @@ final class ProcessingKmResult
         public readonly int $handleCode,
         /** Статус получения результата от ОИСМ. */
         public readonly int $requestStatus,
+        /** Код ошибки (0 — проверка проведена успешно). */
+        public readonly int $code = 0,
+        /** Описание результата. */
+        public readonly ?string $description = null,
     ) {
     }
 
@@ -39,6 +43,8 @@ final class ProcessingKmResult
             statusInfo: $r->raw('StatusInfo') === null ? null : $r->int('StatusInfo'),
             handleCode: $r->int('HandleCode'),
             requestStatus: $r->int('RequestStatus'),
+            code: $r->int('Code'),
+            description: $r->str('Description'),
         );
     }
 }

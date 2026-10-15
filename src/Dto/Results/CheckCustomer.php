@@ -12,14 +12,23 @@ use Skkm\Connector\Support\Reader;
 final class CheckCustomer
 {
     public function __construct(
+        /** Наименование организации или фамилия, имя, отчество (при наличии). */
         public readonly ?string $info,
+        /** ИНН организации или покупателя (клиента). */
         public readonly ?string $inn,
+        /** Электронная почта. */
         public readonly ?string $email,
+        /** Номер телефона. */
         public readonly ?string $phone,
+        /** Дата рождения покупателя */
         public readonly ?string $dateOfBirth,
+        /** Код страны (ОКСМ). */
         public readonly ?string $citizenship,
+        /** Числовой код вида документа, удостоверяющего личность. */
         public readonly ?int $documentTypeCode,
+        /** Данные документа, удостоверяющего личность. */
         public readonly ?string $documentData,
+        /** Адрес покупателя. */
         public readonly ?string $address,
     ) {
     }

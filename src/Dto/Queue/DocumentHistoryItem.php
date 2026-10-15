@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Skkm\Connector\Dto\Queue;
 
+use Skkm\Connector\Dto\Enums\DocumentPrintState;
 use Skkm\Connector\Support\Reader;
 
 /**
@@ -12,9 +13,13 @@ use Skkm\Connector\Support\Reader;
 final class DocumentHistoryItem
 {
     public function __construct(
+        /** Время события. */
         public readonly ?string $time,
-        public readonly int $state,
+        /** Состояние документа (enum DocumentPrintState). */
+        public readonly DocumentPrintState $state,
+        /** Описание события. */
         public readonly string $description,
+        /** Дополнительная информация о событии. */
         public readonly string $info,
     ) {
     }
@@ -26,7 +31,7 @@ final class DocumentHistoryItem
 
         return new self(
             time: $r->str('Time'),
-            state: $r->int('State'),
+            state: DocumentPrintState::tryFrom($r->int('State')) ?? DocumentPrintState::BeginPrinting,
             description: $r->string('Description'),
             info: $r->string('Info'),
         );

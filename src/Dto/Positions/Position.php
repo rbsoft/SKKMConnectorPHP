@@ -5,7 +5,13 @@ declare(strict_types=1);
 namespace Skkm\Connector\Dto\Positions;
 
 /**
- * Позиция чека (абстрактная)
+ * Базовый тип позиции чека. Добавляйте строки через addPosition/addText/addBarcode/…:
+ *
+ * - FiscalLine — Фискальная (товар/услуга)
+ * - TextLine — Текстовая
+ * - BarcodeLine — Штрихкод
+ * - PictureLine — Изображение
+ * - SeparatorLine — Разделительная линия
  */
 abstract class Position
 {

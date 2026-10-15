@@ -11,10 +11,7 @@ use GuzzleHttp\RequestOptions;
 use Skkm\Connector\Dto\DtoInterface;
 
 /**
- * HTTP-транспорт к Серверу ККМ.
- *
- * Скрывает REST: методы get/post/put/delete возвращают ResponseResult,
- * авторизация (api_key / Basic), таймаут и разбор конверта — внутри.
+ * HTTP-транспорт к Серверу ККМ
  */
 final class KkmTransport
 {
@@ -23,18 +20,38 @@ final class KkmTransport
 
     public string $host = 'localhost';
     public int $port = 4398;
-    public bool $useHttps = false;
     public ?string $token = null;
     public ?string $terminalId = null;
-    public ?string $basicAuthUser = null;
-    public ?string $basicAuthPassword = null;
     public int $timeout = self::DEFAULT_TIMEOUT;
 
     private ?Client $http = null;
+    private bool $cancelRequested = false;
 
-    public function get(string $path, bool $useBasicAuth = false): ResponseResult
+    /** Отменяет текущий HTTP-запрос. */
+    public function cancel(): void
     {
-        return $this->send('GET', $path, null, $useBasicAuth);
+        $this->cancelRequested = true;
+    }
+
+    /**
+     * Запрошена ли отмена (может быть выставлена из другого потока через cancel()).
+     * Вынесено в метод, чтобы анализатор не считал значение свойства неизменным.
+     */
+    private function isCancelRequested(): bool
+    {
+        return $this->cancelRequested;
+    }
+
+    /** Освобождает HTTP-клиент. */
+    public function close(): void
+    {
+        $this->cancel();
+        $this->http = null;
+    }
+
+    public function get(string $path): ResponseResult
+    {
+        return $this->send('GET', $path);
     }
 
     public function post(string $path, mixed $body = null): ResponseResult
@@ -52,21 +69,23 @@ final class KkmTransport
         return $this->send('DELETE', $path, null);
     }
 
-    private function send(string $method, string $relativeUrl, mixed $body, bool $useBasicAuth = false): ResponseResult
+    private function send(string $method, string $relativeUrl, mixed $body = null): ResponseResult
     {
         if ($this->host === '' || $this->port < 1 || $this->port > 65535) {
-            return ResponseResult::fail(-1, 'Укажите Host и Port сервера ККМ.');
+            return ResponseResult::fail(-1, 'Укажите Address сервера ККМ (host:port).');
         }
 
+        $this->cancelRequested = false;
         $options = [
             RequestOptions::HTTP_ERRORS => false,
             RequestOptions::TIMEOUT => $this->timeout > 0 ? $this->timeout : self::DEFAULT_TIMEOUT,
-            RequestOptions::HEADERS => $this->buildHeaders($useBasicAuth),
+            RequestOptions::HEADERS => $this->buildHeaders(),
+            RequestOptions::PROGRESS => function () {
+                if ($this->cancelRequested) {
+                    throw new \RuntimeException('Запрос отменён.');
+                }
+            },
         ];
-
-        if ($useBasicAuth) {
-            $options[RequestOptions::AUTH] = [$this->basicAuthUser ?? '', $this->basicAuthPassword ?? ''];
-        }
 
         if ($body !== null && $method !== 'GET' && $method !== 'DELETE') {
             $options[RequestOptions::BODY] = $this->serializeBody($body);
@@ -83,7 +102,16 @@ final class KkmTransport
 
             return ResponseResult::fail($code, $message);
         } catch (GuzzleException $e) {
+            if ($this->isCancelRequested() || str_contains($e->getMessage(), 'Запрос отменён')) {
+                return ResponseResult::fail(-3, 'Запрос отменён.');
+            }
+
             return ResponseResult::fail(-1, 'Ошибка соединения: ' . $e->getMessage());
+        } catch (\RuntimeException $e) {
+            if ($this->isCancelRequested() || $e->getMessage() === 'Запрос отменён.') {
+                return ResponseResult::fail(-3, 'Запрос отменён.');
+            }
+            throw $e;
         } catch (\InvalidArgumentException $e) {
             // Некорректный URL (например, неверный host) — не роняем клиент.
             return ResponseResult::fail(-1, 'Некорректный адрес сервера ККМ: ' . $e->getMessage());
@@ -150,16 +178,14 @@ final class KkmTransport
     }
 
     /** @return array<string,string> */
-    private function buildHeaders(bool $useBasicAuth): array
+    private function buildHeaders(): array
     {
         $headers = [];
-        if (!$useBasicAuth) {
-            if (($this->token ?? '') !== '') {
-                $headers['api_key'] = (string) $this->token;
-            }
-            if (($this->terminalId ?? '') !== '') {
-                $headers['TerminalId'] = (string) $this->terminalId;
-            }
+        if (($this->token ?? '') !== '') {
+            $headers['api_key'] = (string) $this->token;
+        }
+        if (($this->terminalId ?? '') !== '') {
+            $headers['TerminalId'] = (string) $this->terminalId;
         }
 
         return $headers;
@@ -167,7 +193,6 @@ final class KkmTransport
 
     private function requestUri(string $relativeUrl): string
     {
-        $scheme = $this->useHttps ? 'https' : 'http';
         $path = self::API_PATH . '/' . ltrim($relativeUrl, '/');
 
         // IPv6-литерал (например ::1) в URL должен быть в квадратных скобках.
@@ -176,7 +201,7 @@ final class KkmTransport
             $host = '[' . $host . ']';
         }
 
-        return sprintf('%s://%s:%d%s', $scheme, $host, $this->port, $path);
+        return sprintf('http://%s:%d%s', $host, $this->port, $path);
     }
 
     private function describeHttpError(int $statusCode, string $fallback): string
